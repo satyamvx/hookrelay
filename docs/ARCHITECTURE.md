@@ -755,13 +755,3 @@ Date: <YYYY-MM-DD>  Commit: <sha>
   wall — partition `delivery_attempts` by month when it grows.
 
 ---
-
-## 14. Open decisions for you (asked before Phase 0)
-
-1. **Auth model** — JWT console login + scoped API keys (recommended) vs API-keys-only signup.
-2. **Deployment target** for the guide — single VPS + Compose (recommended) vs managed host vs k8s.
-3. **Plan approval** — approve the phase order as written, or reorder/rescope first.
-
----
-
-*Awaiting approval on §14 before writing code.*
