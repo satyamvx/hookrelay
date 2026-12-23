@@ -1,0 +1,201 @@
+// HookRelay data model.
+// Postgres is the single source of truth: the transactional outbox lives here,
+// not in Redis, so an accepted event survives a process crash.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── tenancy and identity ─────────────────────────────
+
+model Tenant {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  plan      String   @default("free")
+  status    String   @default("active")
+  users     User[]
+  apiKeys   ApiKey[]
+  endpoints Endpoint[]
+  events    Event[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @db.Uuid
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email        String   @unique
+  passwordHash String
+  role         String   @default("member")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([tenantId])
+}
+
+model ApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @db.Uuid
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name       String
+  prefix     String    @unique
+  keyHash    String
+  scopes     String[]  @default([])
+  lastUsedAt DateTime?
+  expiresAt  DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([tenantId, createdAt(sort: Desc)])
+}
+
+// ─────────────────────────── catalogue and configuration ────────────────────────
+
+model EventType {
+  id            String                 @id @default(uuid()) @db.Uuid
+  tenantId      String?                @db.Uuid
+  key           String
+  description   String?
+  schema        Json?
+  createdAt     DateTime               @default(now())
+  subscriptions EndpointSubscription[]
+
+  @@unique([tenantId, key])
+  @@index([key])
+}
+
+model Endpoint {
+  id           String                @id @default(uuid()) @db.Uuid
+  tenantId     String                @db.Uuid
+  tenant       Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  url          String
+  secretEnc    String
+  description  String?
+  status       String                @default("active")
+  timeoutMs    Int                   @default(5000)
+  maxRetries   Int                   @default(5)
+  headers      Json                  @default("{}")
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  subscriptions EndpointSubscription[]
+  deliveries   Delivery[]
+
+  @@index([tenantId, createdAt(sort: Desc)])
+}
+
+model EndpointSubscription {
+  id          String    @id @default(uuid()) @db.Uuid
+  endpointId  String    @db.Uuid
+  eventTypeId String    @db.Uuid
+  endpoint    Endpoint  @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  eventType   EventType @relation(fields: [eventTypeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([endpointId, eventTypeId])
+  @@index([eventTypeId])
+}
+
+// ───────────────────────────────────── ingest ───────────────────────────────────
+
+model Event {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  type           String
+  payload        Json
+  idempotencyKey String?
+  requestHash    String?
+  status         String       @default("accepted")
+  sourceIp       String?
+  receivedAt     DateTime     @default(now())
+  deliveries     Delivery[]
+  outbox         OutboxEvent[]
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, receivedAt(sort: Desc), id(sort: Desc)])
+  @@index([tenantId, type])
+}
+
+model OutboxEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  tenantId    String    @db.Uuid
+  eventId     String    @db.Uuid
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  payload     Json
+  status      String    @default("pending")
+  attempts    Int       @default(0)
+  availableAt DateTime  @default(now())
+  publishedAt DateTime?
+  lastError   String?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, availableAt])
+  @@index([tenantId, createdAt(sort: Desc)])
+}
+
+// ──────────────────────────────────── delivery ──────────────────────────────────
+
+model Delivery {
+  id             String           @id @default(uuid()) @db.Uuid
+  tenantId       String           @db.Uuid
+  eventId        String           @db.Uuid
+  endpointId     String           @db.Uuid
+  event          Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  endpoint       Endpoint         @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+  status         String           @default("pending")
+  attemptCount   Int              @default(0)
+  nextAttemptAt  DateTime?
+  lastStatusCode Int?
+  lastError      String?
+  replayOf       String?          @db.Uuid
+  replayCount    Int              @default(0)
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  attempts       DeliveryAttempt[]
+
+  @@index([tenantId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([tenantId, status])
+  @@index([eventId])
+  @@index([endpointId, status])
+  @@index([status, nextAttemptAt])
+}
+
+model DeliveryAttempt {
+  id              String   @id @default(uuid()) @db.Uuid
+  deliveryId      String   @db.Uuid
+  delivery        Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  tenantId        String   @db.Uuid
+  attempt         Int
+  outcome         String
+  statusCode      Int?
+  durationMs      Int?
+  error           String?
+  responseSnippet String?
+  createdAt       DateTime @default(now())
+
+  @@unique([deliveryId, attempt])
+  @@index([tenantId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([deliveryId, attempt])
+}
+
+model DeadLetter {
+  id          String    @id @default(uuid()) @db.Uuid
+  deliveryId  String    @db.Uuid
+  tenantId    String    @db.Uuid
+  reason      String
+  payload     Json
+  replayCount Int       @default(0)
+  replayedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([deliveryId])
+}

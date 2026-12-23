@@ -1,0 +1,53 @@
+{
+  "name": "hookrelay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HookRelay - multi-tenant webhook delivery platform",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "jest --config jest.config.js --selectProjects unit contract",
+    "test:all": "jest --config jest.config.js",
+    "test:unit": "jest --config jest.config.js --selectProjects unit",
+    "test:contract": "jest --config jest.config.js --selectProjects contract",
+    "test:integration": "jest --config jest.config.js --selectProjects integration",
+    "db:generate": "prisma generate --schema packages/db/prisma/schema.prisma",
+    "db:migrate": "prisma migrate dev --schema packages/db/prisma/schema.prisma",
+    "db:deploy": "prisma migrate deploy --schema packages/db/prisma/schema.prisma",
+    "db:studio": "prisma studio --schema packages/db/prisma/schema.prisma",
+    "db:validate": "prisma validate --schema packages/db/prisma/schema.prisma",
+    "db:seed": "npm run seed --workspace @hookrelay/db",
+    "dev:api": "npm run dev --workspace @hookrelay/api",
+    "dev:worker": "npm run dev --workspace @hookrelay/worker",
+    "dev:relay": "npm run dev:relay --workspace @hookrelay/worker",
+    "dev:mock": "npm run dev --workspace @hookrelay/mock-receiver"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.15.0",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^22.9.0",
+    "@types/supertest": "^6.0.2",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "jest": "^29.7.0",
+    "prettier": "^3.3.3",
+    "rimraf": "^6.0.1",
+    "supertest": "^7.0.0",
+    "ts-jest": "^29.2.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.16.0"
+  }
+}

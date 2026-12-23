@@ -1,0 +1,37 @@
+groups:
+  - name: hookrelay
+    rules:
+      - alert: HookRelayApiDown
+        expr: up{job="hookrelay-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: HookRelay API is not scrapeable
+
+      - alert: HookRelayWorkerDown
+        expr: up{job="hookrelay-worker"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: HookRelay worker is not scrapeable
+
+      - alert: HookRelayHighServerErrorRate
+        expr: |
+          sum(rate(hookrelay_http_requests_total{status_code=~"5.."}[5m]))
+            /
+          clamp_min(sum(rate(hookrelay_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: HookRelay 5xx ratio above 5%
+
+      - alert: HookRelayDependencyUnhealthy
+        expr: hookrelay_dependency_healthy == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: HookRelay dependency is unhealthy
