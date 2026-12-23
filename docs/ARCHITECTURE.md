@@ -739,7 +739,7 @@ Date: <YYYY-MM-DD>  Commit: <sha>
 
 ---
 
-## 13. Deployment outline (detailed guide lands in Phase 10)
+## 13. Deployment outline 
 
 - **Local**: `docker compose up --build` → api on :8080, worker, relay, postgres, redis, prometheus :9090, grafana :3000.
 - **Single VPS (recommended portfolio target)**: Ubuntu 24.04, Docker Compose + Caddy for TLS,
