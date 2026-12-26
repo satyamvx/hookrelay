@@ -7,9 +7,6 @@ dead-letter queue with a replay API, per-tenant rate limiting, per-endpoint
 circuit breakers, SSRF-protected endpoint URLs, and delivery logs with cursor
 pagination.
 
-> **Phase status:** Phase 0 (scaffold, infrastructure, health probes, database
-> bootstrap) and Phase 1 (signup, login, API keys, RBAC) are complete. The
-> remaining phases in `docs/ARCHITECTURE.md` are delivered one at a time.
 
 ## Stack
 
