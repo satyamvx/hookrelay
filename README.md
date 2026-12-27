@@ -1,12 +1,13 @@
 # HookRelay
 
-A multi-tenant webhook delivery platform: HTTP ingestion with idempotency keys, a
-transactional outbox that guarantees accepted events are never lost, a separate
-delivery worker with HMAC-signed payloads, exponential backoff with jitter, a
-dead-letter queue with a replay API, per-tenant rate limiting, per-endpoint
-circuit breakers, SSRF-protected endpoint URLs, and delivery logs with cursor
-pagination.
+A multi-tenant webhook delivery platform, **in progress**.
 
+**Built so far:** the control plane (tenant signup and login, JWT and API keys, roles and members),
+health checks and metrics, the worker runtime, unit and contract tests, and Docker Compose.
+
+**Planned, not built yet:** event ingestion with idempotency keys, a transactional outbox,
+signed delivery with retries and backoff, a dead-letter queue with replay, rate limiting,
+circuit breakers, delivery logs and load benchmarks. See `docs/ARCHITECTURE.md` for the plan.
 
 ## Stack
 
